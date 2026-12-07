@@ -1,0 +1,71 @@
+services:
+  redis-master:
+    image: redis:7.2-alpine
+    container_name: Ubuntu-1-ivanov.mcs.local
+    hostname: Ubuntu-1-ivanov.mcs.local
+    networks:
+      redis_net:
+        aliases:
+          - Ubuntu-1-ivanov.mcs.local
+    command: redis-server --appendonly yes
+
+  redis-replica-1:
+    image: redis:7.2-alpine
+    container_name: Ubuntu-2-ivanov.mcs.local
+    hostname: Ubuntu-2-ivanov.mcs.local
+    networks:
+      redis_net:
+        aliases:
+          - Ubuntu-2-ivanov.mcs.local
+    command: redis-server --replicaof Ubuntu-1-ivanov.mcs.local 6379
+    depends_on:
+      - redis-master
+
+  redis-replica-2:
+    image: redis:7.2-alpine
+    container_name: Ubuntu-3-ivanov.mcs.local
+    hostname: Ubuntu-3-ivanov.mcs.local
+    networks:
+      redis_net:
+        aliases:
+          - Ubuntu-3-ivanov.mcs.local
+    command: redis-server --replicaof Ubuntu-1-ivanov.mcs.local 6379
+    depends_on:
+      - redis-master
+
+  sentinel-1:
+    image: redis:7.2-alpine
+    container_name: sentinel-1
+    networks:
+      - redis_net
+    volumes:
+      - ./sentinel1.conf:/etc/redis/sentinel.conf
+    command: redis-sentinel /etc/redis/sentinel.conf
+    depends_on:
+      - redis-master
+
+  sentinel-2:
+    image: redis:7.2-alpine
+    container_name: sentinel-2
+    networks:
+      - redis_net
+    volumes:
+      - ./sentinel2.conf:/etc/redis/sentinel.conf
+    command: redis-sentinel /etc/redis/sentinel.conf
+    depends_on:
+      - redis-master
+
+  sentinel-3:
+    image: redis:7.2-alpine
+    container_name: sentinel-3
+    networks:
+      - redis_net
+    volumes:
+      - ./sentinel3.conf:/etc/redis/sentinel.conf
+    command: redis-sentinel /etc/redis/sentinel.conf
+    depends_on:
+      - redis-master
+
+networks:
+  redis_net:
+    driver: bridge
